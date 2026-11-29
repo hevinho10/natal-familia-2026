@@ -227,37 +227,24 @@
             50%{ transform: translateY(-3px) rotate(5deg); }
         }
 
-        /* Árvore SVG */
-        .tree-base{ fill: rgba(255,255,255,0.05); stroke: #334155; stroke-width: 1; }
-        .tree-fill{ fill: rgba(16,185,129,0.2); }
-        .tree-cover{
-            fill: #1e293b; /* Mesma cor do card */
-            transition: transform 1.5s ease;
-            transform-origin: top;
-            transform-box: fill-box;
-            will-change: transform;
+        /* Árvore de Natal (enche de baixo para cima) */
+        .xmas-tree-svg { overflow: visible; filter: drop-shadow(0 10px 18px rgba(0,0,0,0.35)); }
+        .xmas-light { animation: xmasTwinkle 2.4s ease-in-out infinite; }
+        .xmas-sparkle { animation: xmasTwinkle 3.2s ease-in-out infinite; }
+        .xmas-star-pulse { transform-box: fill-box; transform-origin: center; }
+        .xmas-star-pulse.on { animation: xmasStarPulse 2s ease-in-out infinite; }
+        @keyframes xmasTwinkle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
         }
-        .tree-trunk{ fill: #475569; }
-        .tree-pct{
-            font-size: 20px;
-            font-weight: 800;
-            fill: #e2e8f0;
-            font-family: 'Inter', sans-serif;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        @keyframes xmasStarPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.18); }
         }
-        .tree-star{
-            fill: #334155;
-            transition: all 0.5s ease;
+        @keyframes barGrow {
+            from { height: 0; }
         }
-        .tree-star.on{
-            fill: #fbbf24;
-            filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.6));
-            animation: pulseStar 2s infinite;
-        }
-        @keyframes pulseStar {
-            0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.1); opacity: 0.8; }
-        }
+        .month-bar-fill { animation: barGrow 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
         
         @keyframes shake {
             0%, 100% { transform: translateX(0); }
@@ -421,30 +408,87 @@
                         </h3>
                         <p id="statusMonthLabel" class="text-[10px] font-medium text-center mb-4 w-full"></p>
                         
-                        <div class="relative w-40 h-48 flex items-end justify-center">
-                            <svg class="w-full h-full drop-shadow-xl" viewBox="0 0 120 140" role="img">
+                        <div class="relative w-44 mt-2">
+                            <svg class="xmas-tree-svg w-full h-auto" viewBox="0 0 180 194" role="img" aria-label="Progresso da arrecadação">
                                 <defs>
-                                    <clipPath id="treeClipNatal2026">
-                                        <path d="M60 10 C55 20,45 30,38 40 L48 40 C40 52,32 64,26 76 L38 76 C30 88,22 100,16 112 L48 112 L48 126 L72 126 L72 112 L104 112 C98 100,90 88,82 76 L94 76 C88 64,80 52,72 40 L82 40 C75 30,65 20,60 10 Z"></path>
+                                    <!-- Máscara de preenchimento: sobe de baixo (y=182) até o topo da árvore (y=42) -->
+                                    <clipPath id="treeFillClip">
+                                        <rect id="treeClipRect" x="0" y="182" width="180" height="0"></rect>
                                     </clipPath>
+                                    <linearGradient id="treeGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                                        <stop offset="0%" stop-color="#059669"></stop>
+                                        <stop offset="60%" stop-color="#10b981"></stop>
+                                        <stop offset="100%" stop-color="#34d399"></stop>
+                                    </linearGradient>
+                                    <filter id="starGlow" x="-60%" y="-60%" width="220%" height="220%">
+                                        <feGaussianBlur stdDeviation="3" result="blur"></feGaussianBlur>
+                                        <feMerge>
+                                            <feMergeNode in="blur"></feMergeNode>
+                                            <feMergeNode in="SourceGraphic"></feMergeNode>
+                                        </feMerge>
+                                    </filter>
                                 </defs>
-                                <g id="treeStar" class="tree-star origin-center box-border" style="transform-box: fill-box; transform-origin: 50% 50%;">
-                                    <polygon points="60,2 65,15 78,15 68,22 72,35 60,27 48,35 52,22 42,15 55,15"></polygon>
-                                </g>
-                                <path d="M60 10 C55 20,45 30,38 40 L48 40 C40 52,32 64,26 76 L38 76 C30 88,22 100,16 112 L48 112 L48 126 L72 126 L72 112 L104 112 C98 100,90 88,82 76 L94 76 C88 64,80 52,72 40 L82 40 C75 30,65 20,60 10 Z" class="tree-base"></path>
-                                
-                                <g clip-path="url(#treeClipNatal2026)">
-                                    <rect x="0" y="0" width="120" height="140" class="tree-fill"></rect>
-                                    <!-- O cover diminui a escala Y para revelar a árvore -->
-                                    <rect id="treeCover" x="0" y="0" width="120" height="140" class="tree-cover"></rect>
+
+                                <!-- Brilhos de neve ao fundo -->
+                                <g fill="#e2e8f0">
+                                    <circle class="xmas-sparkle" cx="22" cy="48" r="1.4" opacity="0.5" style="animation-delay:0s"></circle>
+                                    <circle class="xmas-sparkle" cx="152" cy="62" r="1.6" opacity="0.5" style="animation-delay:0.8s"></circle>
+                                    <circle class="xmas-sparkle" cx="30" cy="112" r="1.2" opacity="0.4" style="animation-delay:1.6s"></circle>
+                                    <circle class="xmas-sparkle" cx="160" cy="124" r="1.3" opacity="0.4" style="animation-delay:2.2s"></circle>
+                                    <circle class="xmas-sparkle" cx="14" cy="150" r="1.5" opacity="0.5" style="animation-delay:1.1s"></circle>
+                                    <circle class="xmas-sparkle" cx="168" cy="30" r="1.2" opacity="0.4" style="animation-delay:0.4s"></circle>
                                 </g>
 
-                                <rect x="52" y="126" width="16" height="10" rx="2" class="tree-trunk"></rect>
-                                <text id="treePercent" x="60" y="80" text-anchor="middle" class="tree-pct">0%</text>
+                                <!-- Chão com neve -->
+                                <ellipse cx="90" cy="184" rx="68" ry="5" fill="rgba(226,232,240,0.10)"></ellipse>
+
+                                <!-- 1. Árvore inativa (fundo) -->
+                                <g>
+                                    <rect x="82" y="162" width="16" height="20" rx="3" fill="rgba(148,163,184,0.18)"></rect>
+                                    <polygon points="90,42 36,162 144,162" fill="rgba(148,163,184,0.12)" stroke="rgba(148,163,184,0.28)" stroke-width="1.5" stroke-linejoin="round"></polygon>
+                                    <line x1="66" y1="95" x2="114" y2="95" stroke="rgba(148,163,184,0.2)" stroke-width="1" stroke-dasharray="3 3"></line>
+                                    <line x1="51" y1="128" x2="129" y2="128" stroke="rgba(148,163,184,0.2)" stroke-width="1" stroke-dasharray="3 3"></line>
+                                </g>
+
+                                <!-- 2. Preenchimento progressivo -->
+                                <g clip-path="url(#treeFillClip)">
+                                    <rect x="82" y="162" width="16" height="20" rx="3" fill="#b45309"></rect>
+                                    <polygon points="90,42 36,162 144,162" fill="url(#treeGrad)" stroke="#34d399" stroke-width="1.5" stroke-linejoin="round"></polygon>
+                                    <!-- Luzes -->
+                                    <circle class="xmas-light" cx="90" cy="74" r="2.8" fill="#fef08a" style="animation-delay:0s"></circle>
+                                    <circle class="xmas-light" cx="76" cy="106" r="2.8" fill="#fde047" style="animation-delay:0.6s"></circle>
+                                    <circle class="xmas-light" cx="104" cy="112" r="2.8" fill="#a7f3d0" style="animation-delay:1.2s"></circle>
+                                    <circle class="xmas-light" cx="64" cy="142" r="3" fill="#fde047" style="animation-delay:1.8s"></circle>
+                                    <circle class="xmas-light" cx="92" cy="146" r="2.8" fill="#ffffff" style="animation-delay:0.3s"></circle>
+                                    <circle class="xmas-light" cx="116" cy="138" r="3" fill="#fef08a" style="animation-delay:0.9s"></circle>
+                                </g>
+
+                                <!-- Presentes no pé da árvore -->
+                                <g>
+                                    <rect x="50" y="169" width="20" height="13" rx="2" fill="#be123c"></rect>
+                                    <rect x="58.5" y="169" width="3" height="13" fill="#fecdd3"></rect>
+                                    <rect x="50" y="174" width="20" height="3" fill="#fecdd3"></rect>
+                                    <path d="M60 169 C55 164,52 168,60 169 C68 168,65 164,60 169 Z" fill="#fecdd3"></path>
+                                    <rect x="110" y="173" width="17" height="9" rx="2" fill="#4f46e5"></rect>
+                                    <rect x="117.5" y="173" width="2.5" height="9" fill="#c7d2fe"></rect>
+                                    <path d="M118.7 173 C115 169,113 172,118.7 173 C124 172,122 169,118.7 173 Z" fill="#c7d2fe"></path>
+                                </g>
+
+                                <!-- 3. Estrela no topo -->
+                                <g id="treeStar" transform="translate(90, 26)" opacity="0.3">
+                                    <g id="treeStarPulse" class="xmas-star-pulse">
+                                        <polygon points="0,-11 3.1,-3.6 11,-3.6 4.7,1.4 7,9 0,4.5 -7,9 -4.7,1.4 -11,-3.6 -3.1,-3.6" fill="#fbbf24" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"></polygon>
+                                    </g>
+                                </g>
                             </svg>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3 w-full mt-6">
+                        <div class="flex flex-col items-center gap-1 mt-1 text-center">
+                            <span id="treePercent" class="text-3xl font-extrabold text-slate-100 tracking-tight tabular-nums">0%</span>
+                            <span id="treeStatusText" class="text-[11px] font-medium text-slate-400 leading-snug px-2">Carregando...</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 w-full mt-5">
                             <div class="bg-slate-900/50 p-2 rounded text-center border border-slate-700">
                                 <span id="countOk" class="block text-xl font-bold text-emerald-400">0</span>
                                 <span class="text-[10px] uppercase text-slate-500 font-bold">Adimplentes</span>
@@ -481,9 +525,33 @@
                                 <span>100%</span>
                             </div>
                         </div>
+
+                        <!-- Contagem regressiva para o Natal -->
+                        <div class="mt-4 flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-gradient-to-r from-emerald-900/30 via-slate-900 to-rose-900/20 px-4 py-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="text-2xl leading-none">🎄</span>
+                                <div class="min-w-0">
+                                    <p id="xmasCountdownTitle" class="text-sm font-bold text-white truncate">Contando os dias...</p>
+                                    <p id="xmasCountdownSub" class="text-[11px] text-slate-400 truncate">Cada parcela em dia aproxima a Casa do Natal.</p>
+                                </div>
+                            </div>
+                            <span id="xmasDueChip" class="flex-shrink-0 text-[10px] font-bold uppercase tracking-wider rounded-full px-2.5 py-1 border border-slate-600 text-slate-300"></span>
+                        </div>
+
+                        <!-- Arrecadação por mês -->
+                        <div class="mt-5">
+                            <div class="flex items-center justify-between mb-2">
+                                <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Arrecadação por mês</p>
+                                <div class="flex items-center gap-3 text-[10px] text-slate-500">
+                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-emerald-400"></span>Completo</span>
+                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-amber-400"></span>Parcial</span>
+                                </div>
+                            </div>
+                            <div id="monthlyChart" class="grid grid-cols-12 gap-1.5 sm:gap-2"></div>
+                        </div>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-4 mt-8">
+                    <div class="grid grid-cols-3 gap-4 mt-6">
                         <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center shadow-inner">
                             <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">Total Esperado</p>
                             <p id="summaryTotalExpected" class="text-sm sm:text-lg font-bold text-white">R$ 0</p>
@@ -725,10 +793,10 @@
                 </div>
 
                 <!-- Eliminado (desistiu) -->
-                <label class="mt-4 flex items-start gap-3 bg-slate-900/60 p-3 rounded border border-slate-600 hover:border-rose-500/50 cursor-pointer transition">
-                    <input type="checkbox" id="editEliminated" class="mt-1 w-4 h-4 accent-rose-500 cursor-pointer">
+                <label class="mt-4 flex items-start gap-3 bg-sky-900/10 p-3 rounded border border-sky-400/20 hover:border-sky-400/50 cursor-pointer transition">
+                    <input type="checkbox" id="editEliminated" class="mt-1 w-4 h-4 accent-sky-400 cursor-pointer">
                     <span>
-                        <span class="block text-sm font-bold text-slate-200">&#x1F480; Eliminado (desistiu do Natal)</span>
+                        <span class="block text-sm font-bold text-sky-100">&#x1F6F7; Eliminado (saiu do trenó do Papai Noel)</span>
                         <span class="block text-[11px] text-slate-500 mt-0.5">Fica na lista com visual de eliminado, deixa de entrar em "Falta receber", inadimplentes e cobranças no WhatsApp. O que já foi pago continua no caixa.</span>
                     </span>
                 </label>
@@ -1225,7 +1293,7 @@
             // Quitados = devendo zero (independente do mês atual)
             const peopleQuitados = activePeople.filter(p => p.missing <= 0).length;
             const _mesLabel = MONTHS_FULL[_currentMonth];
-            const _vencLabel = `Vence dia ${_deadlineDay}/${String(_currentMonth + 1).padStart(2,'0')}`;
+            const _vencLabel = `${_today <= _deadlineThisMonth ? 'Vence' : 'Venceu'} dia ${_deadlineDay}/${String(_currentMonth + 1).padStart(2,'0')}`;
             const _statusMonthEl = document.getElementById('statusMonthLabel');
             if (_statusMonthEl) {
                 _statusMonthEl.innerHTML = `<span class="text-slate-400">${_mesLabel}</span> <span class="text-slate-600">·</span> <span class="${_today <= _deadlineThisMonth ? 'text-emerald-400' : 'text-rose-400'}">${_vencLabel}</span>`;
@@ -1246,7 +1314,7 @@
                     <div class="flex items-end gap-2 mt-1 flex-wrap">
                         <h2 class="text-3xl font-bold text-white">${activePeople.length}</h2>
                         <span class="text-xs text-emerald-300 font-bold mb-1.5 px-2 py-0.5 rounded bg-emerald-900/50 border border-emerald-500/30">${peopleQuitados} Quitados</span>
-                        ${eliminatedCount > 0 ? `<span class="text-xs text-rose-300 font-bold mb-1.5 px-2 py-0.5 rounded bg-rose-900/40 border border-rose-500/30">&#x1F480; ${eliminatedCount} Eliminado${eliminatedCount > 1 ? 's' : ''}</span>` : ''}
+                        ${eliminatedCount > 0 ? `<span class="text-xs text-sky-200 font-bold mb-1.5 px-2 py-0.5 rounded bg-sky-900/40 border border-sky-400/30" title="Desistiram do Natal">&#x1F6F7; ${eliminatedCount} fora do trenó</span>` : ''}
                     </div>
                 </div>
                 <div class="card border-l-4 border-l-amber-500 hover:bg-slate-800/80 transition shadow-lg">
@@ -1263,18 +1331,41 @@
             document.getElementById('mainProgressText').innerText = `${pct.toFixed(0)}%`;
             document.getElementById('metaLabel').innerText = `Meta: R$ ${totalEsperado.toLocaleString('pt-BR')}`;
 
-            // Tree Visual
-            const treePctEl = document.getElementById('treePercent');
-            if (treePctEl) treePctEl.textContent = `${pct.toFixed(0)}%`;
-            
-            const treeCover = document.getElementById('treeCover');
-            if(treeCover) treeCover.style.transform = `scaleY(${(100 - pct) / 100})`;
-            
-            const star = document.getElementById('treeStar');
-            if(star) {
-                if(pct >= 100) star.classList.add('on');
-                else star.classList.remove('on');
+            // Árvore de Natal (enche de baixo para cima)
+            setTreeProgress(pct);
+            const treeStatusEl = document.getElementById('treeStatusText');
+            if (treeStatusEl) {
+                treeStatusEl.textContent = pct >= 100
+                    ? '🎄 Casa do Natal garantida!'
+                    : `Faltam R$ ${totalFalta.toLocaleString('pt-BR')} para a Casa do Natal`;
             }
+
+            // Contagem regressiva para o Natal
+            const _todayMid = new Date(_today.getFullYear(), _today.getMonth(), _today.getDate());
+            let _xmas = new Date(_today.getFullYear(), 11, 25);
+            if (_xmas < _todayMid) _xmas = new Date(_today.getFullYear() + 1, 11, 25);
+            const _daysToXmas = Math.round((_xmas - _todayMid) / 86400000);
+            const _cdTitle = document.getElementById('xmasCountdownTitle');
+            if (_cdTitle) {
+                _cdTitle.textContent = _daysToXmas === 0 ? 'Hoje é Natal! Feliz Natal!'
+                    : _daysToXmas === 1 ? 'Falta 1 dia para o Natal'
+                    : `Faltam ${_daysToXmas} dias para o Natal`;
+            }
+            const _cdSub = document.getElementById('xmasCountdownSub');
+            if (_cdSub) {
+                _cdSub.textContent = pct >= 100
+                    ? 'Meta batida! Agora é só montar a casa.'
+                    : 'Cada parcela em dia aproxima a Casa do Natal.';
+            }
+            const _dueChip = document.getElementById('xmasDueChip');
+            if (_dueChip) {
+                const _noDue = _today <= _deadlineThisMonth;
+                _dueChip.textContent = _vencLabel;
+                _dueChip.className = 'flex-shrink-0 text-[10px] font-bold uppercase tracking-wider rounded-full px-2.5 py-1 border ' +
+                    (_noDue ? 'border-emerald-500/40 text-emerald-300 bg-emerald-900/20' : 'border-rose-500/40 text-rose-300 bg-rose-900/20');
+            }
+
+            renderMonthlyChart(activePeople);
 
             // Text Counts
             document.getElementById('countOk').innerText = peopleOk;
@@ -1291,6 +1382,89 @@
 
             renderTable(participantsData);
             if(isAdmin) renderAdminUserList();
+        }
+
+        // --- ÁRVORE: animação de preenchimento (de baixo para cima) ---
+        let _treeShown = 0;
+        let _treeRaf = null;
+
+        function paintTree(p) {
+            const clip = document.getElementById('treeClipRect');
+            if (!clip) return;
+            const totalHeight = 140; // do pé do tronco (y=182) até o topo da árvore (y=42)
+            const fillH = (p / 100) * totalHeight;
+            clip.setAttribute('y', (182 - fillH).toFixed(2));
+            clip.setAttribute('height', fillH.toFixed(2));
+
+            const star = document.getElementById('treeStar');
+            const pulse = document.getElementById('treeStarPulse');
+            if (star) {
+                if (p >= 99.5) {
+                    star.setAttribute('opacity', '1');
+                    star.setAttribute('filter', 'url(#starGlow)');
+                    if (pulse) pulse.classList.add('on');
+                } else {
+                    star.setAttribute('opacity', (0.25 + (p / 100) * 0.45).toFixed(2));
+                    star.removeAttribute('filter');
+                    if (pulse) pulse.classList.remove('on');
+                }
+            }
+        }
+
+        function setTreeProgress(target) {
+            const to = Math.max(0, Math.min(100, Number(target) || 0));
+            const from = _treeShown;
+            if (_treeRaf) cancelAnimationFrame(_treeRaf);
+            const start = performance.now();
+            const dur = 1400;
+            const step = (now) => {
+                const t = Math.min(1, (now - start) / dur);
+                const eased = 1 - Math.pow(1 - t, 3);
+                _treeShown = from + (to - from) * eased;
+                paintTree(_treeShown);
+                if (t < 1) _treeRaf = requestAnimationFrame(step);
+                else { _treeShown = to; paintTree(to); }
+            };
+            _treeRaf = requestAnimationFrame(step);
+        }
+
+        // --- GRÁFICO: arrecadação por mês ---
+        function renderMonthlyChart(activePeople) {
+            const el = document.getElementById('monthlyChart');
+            if (!el) return;
+            const nowM = new Date().getMonth();
+            const fmt = v => v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : String(Math.round(v));
+            const brl = v => 'R$ ' + v.toLocaleString('pt-BR');
+
+            el.innerHTML = MONTH_ABBR.map((abbr, i) => {
+                const goal = monthlyGoals[i] || 0;
+                const expected = activePeople.reduce((acc, p) => acc + (p.birthdayMonth === i ? 0 : goal), 0);
+                const paid = participantsData.reduce((acc, p) => acc + (parseFloat((p.months || [])[i]) || 0), 0);
+
+                const done = expected > 0 ? paid >= expected : paid > 0;
+                const ratio = expected > 0 ? Math.min(paid / expected, 1) : (paid > 0 ? 1 : 0);
+                const heightPct = ratio > 0 ? Math.max(ratio * 100, 8) : 0;
+
+                const fillBg = done
+                    ? 'linear-gradient(to top,#059669,#34d399)'
+                    : 'linear-gradient(to top,#b45309,#fbbf24)';
+                const valueColor = paid <= 0 ? 'text-slate-600' : (done ? 'text-emerald-300' : 'text-amber-300');
+                const isNow = i === nowM;
+                const isFutureEmpty = i > nowM && paid <= 0;
+
+                const tip = expected > 0
+                    ? `${MONTHS_FULL[i]}: ${brl(paid)} de ${brl(expected)} (${Math.round(ratio * 100)}%)`
+                    : (paid > 0 ? `${MONTHS_FULL[i]}: ${brl(paid)} (mês sem meta)` : `${MONTHS_FULL[i]}: sem meta`);
+
+                return `
+                    <div class="flex flex-col items-center gap-1 ${isFutureEmpty ? 'opacity-50' : ''}" title="${tip}">
+                        <span class="text-[8px] sm:text-[9px] font-bold tabular-nums ${valueColor}">${paid > 0 ? fmt(paid) : '-'}</span>
+                        <div class="w-full h-24 bg-slate-900 border ${isNow ? 'border-indigo-400/70 ring-1 ring-indigo-400/40' : 'border-slate-700'} rounded-md relative overflow-hidden">
+                            ${heightPct > 0 ? `<div class="month-bar-fill absolute left-0 right-0 bottom-0 rounded-t-sm" style="height:${heightPct}%;background:${fillBg}"></div>` : ''}
+                        </div>
+                        <span class="text-[9px] sm:text-[10px] uppercase font-bold ${isNow ? 'text-indigo-300' : 'text-slate-500'}">${abbr}</span>
+                    </div>`;
+            }).join('');
         }
 
         function renderTable(data) {
@@ -1347,12 +1521,12 @@
                 const extraDisplay = p.extra > 0 ? `<span class="text-indigo-400 font-bold">+R$${p.extra}</span>` : '-';
 
                 const row = document.createElement('tr');
-                row.className = 'transition border-b border-slate-700 last:border-0 group' + (p.eliminated ? ' opacity-50' : '');
+                row.className = 'transition border-b border-slate-700 last:border-0 group' + (p.eliminated ? ' opacity-60' : '');
 
                 // Eliminado: foto em preto e branco, nome riscado e selo
                 if (p.eliminated) avatarHTML = avatarHTML.replace('<div class="w-8', '<div style="filter:grayscale(1)" class="w-8');
                 const nameHTML = p.eliminated
-                    ? `<span class="line-through decoration-rose-500/70 text-slate-400">${p.name}</span><span class="ml-1 text-[9px] font-bold uppercase tracking-wider text-rose-300 bg-rose-900/40 border border-rose-500/30 rounded px-1.5 py-0.5 no-underline">&#x1F480; Eliminado</span>`
+                    ? `<span class="line-through decoration-sky-400/60 text-slate-400">${p.name}</span><span class="ml-1 text-[9px] font-bold uppercase tracking-wider text-sky-200 bg-sky-900/40 border border-sky-400/30 rounded px-1.5 py-0.5 no-underline">&#x1F6F7; Saiu do trenó</span>`
                     : `<span>${p.name}</span>`;
 
                 row.innerHTML = `
@@ -1439,7 +1613,7 @@
                 const row = document.createElement('tr');
                 row.className = "hover:bg-slate-800 transition border-b border-slate-700 last:border-0";
                 row.innerHTML = `
-                    <td class="p-2 text-white font-medium">${p.eliminated ? `<span class="line-through text-slate-400">${p.name}</span> <span class="text-[10px]">&#x1F480;</span>` : p.name}</td>
+                    <td class="p-2 text-white font-medium">${p.eliminated ? `<span class="line-through text-slate-400">${p.name}</span> <span class="text-[10px]" title="Saiu do trenó">&#x1F6F7;</span>` : p.name}</td>
                     <td class="p-2 text-right font-mono text-emerald-400 text-xs">R$ ${p.totalPaid}</td>
                     <td class="p-2 text-center"><button onclick="removeParticipant(${index})" class="text-rose-400 hover:text-white hover:bg-rose-600 p-1 rounded transition"><i class="ph ph-trash"></i></button></td>
                 `;
