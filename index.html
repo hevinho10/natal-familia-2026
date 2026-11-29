@@ -4,7 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema Natal Família 2026</title>
-    
+
+    <!-- App instalável (atalho na área de trabalho / tela inicial) -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Natal 2026">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎅</text></svg>">
 
     <!-- Tailwind CSS -->
@@ -269,29 +278,30 @@
 </head>
 <body class="flex flex-col min-h-screen text-slate-100">
 
-    <!-- Login Overlay -->
-    <div id="loginOverlay" class="fixed inset-0 z-[200] flex items-center justify-center p-4">
-        <div class="absolute inset-0 login-bg"></div>
+    <!-- Login do Admin (só abre quando clica em "Admin"; todo mundo mais entra direto como leitor) -->
+    <div id="loginOverlay" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <div class="absolute inset-0 login-bg" onclick="closeLogin()"></div>
 
-        <div class="relative w-full max-w-md rounded-2xl overflow-hidden border border-white/10 bg-slate-900/60 backdrop-blur-xl shadow-2xl fade-in">
+        <div class="relative w-full max-w-md rounded-2xl overflow-hidden border border-white/10 bg-slate-900/80 backdrop-blur-xl shadow-2xl fade-in">
             <div class="h-1.5 w-full login-topline"></div>
+            <button type="button" onclick="closeLogin()" class="absolute right-3 top-4 text-slate-400 hover:text-white p-1 rounded transition" aria-label="Fechar"><i class="ph ph-x text-xl"></i></button>
 
             <div class="p-8 sm:p-10">
                 <div class="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center ring-1 ring-white/10 shadow mb-6">
                     <span class="text-4xl filter drop-shadow-lg">🎅</span>
                 </div>
 
-                <h1 class="text-center text-3xl font-extrabold text-white tracking-tight">
-                    Natal Família <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-300">2026</span>
+                <h1 class="text-center text-2xl font-extrabold text-white tracking-tight">
+                    Acesso do <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-300">Administrador</span>
                 </h1>
-                <p class="mt-2 text-center text-sm text-slate-400">Gestão Financeira &amp; Metas</p>
+                <p class="mt-2 text-center text-sm text-slate-400">Só o admin edita. Todos os outros acompanham sem senha.</p>
 
                 <div class="mt-8 space-y-5">
                     <div>
-                        <label class="block text-xs font-bold tracking-wider text-slate-500 mb-1">USUÁRIO</label>
+                        <label class="block text-xs font-bold tracking-wider text-slate-500 mb-1">E-MAIL</label>
                         <div class="relative">
-                            <i class="ph ph-user absolute left-3 top-3 text-slate-500"></i>
-                            <input id="loginUser" class="input-dark pl-10" placeholder="Ex: admin" autocomplete="username" onkeydown="if(event.key==='Enter') document.getElementById('loginPass').focus()" />
+                            <i class="ph ph-envelope-simple absolute left-3 top-3 text-slate-500"></i>
+                            <input id="loginEmail" type="email" class="input-dark pl-10" placeholder="seu e-mail de admin" autocomplete="username" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter') document.getElementById('loginPass').focus()" />
                         </div>
                     </div>
 
@@ -309,7 +319,7 @@
                     <p id="loginError" class="text-xs text-rose-400 font-bold hidden bg-rose-950/30 p-2 rounded border border-rose-900/50 text-center"></p>
 
                     <button id="loginBtn" onclick="doLogin()" class="w-full rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white py-3 font-bold tracking-wide shadow-lg shadow-indigo-600/20 transition transform active:scale-95">
-                        ACESSAR SISTEMA
+                        ENTRAR COMO ADMIN
                     </button>
                     
                 </div>
@@ -325,7 +335,7 @@
                     <i class="ph ph-gift text-xl text-white"></i>
                 </div>
                 <div>
-                    <h1 class="text-lg font-bold text-white tracking-tight hidden sm:block">Natal Família <span class="text-indigo-400">2026</span></h1>
+                    <h1 id="navTitle" class="text-sm sm:text-lg font-bold text-white tracking-tight leading-tight">Natal Família <span class="text-indigo-400">2026</span></h1>
                     <!-- Cloud Status Indicator -->
                     <div id="cloudStatus" class="flex items-center gap-1.5 text-[10px] text-slate-400 font-medium opacity-0">
                         <span id="cloudDot" class="status-dot status-saved"></span>
@@ -334,18 +344,27 @@
                 </div>
             </div>
             
-            <div class="flex bg-slate-900/50 p-1 rounded-lg border border-slate-700/50">
+            <!-- Abas: só aparecem para o admin logado -->
+            <div id="tabGroup" class="hidden flex bg-slate-900/50 p-1 rounded-lg border border-slate-700/50">
                 <button onclick="switchTab('dashboard')" id="btn-dashboard" class="tab-btn active">
-                    <i class="ph ph-chart-pie-slice mr-2 text-lg"></i> Painel
+                    <i class="ph ph-chart-pie-slice sm:mr-2 text-lg"></i> <span class="hidden sm:inline">Painel</span>
                 </button>
                 <button onclick="switchTab('admin')" id="btn-admin" class="tab-btn hidden">
-                    <i class="ph ph-gear mr-2 text-lg"></i> Admin
+                    <i class="ph ph-gear sm:mr-2 text-lg"></i> <span class="hidden sm:inline">Admin</span>
                 </button>
             </div>
 
-            <button onclick="logout()" class="text-xs text-slate-400 hover:text-white font-medium px-3 py-2 rounded border border-slate-700 hover:bg-slate-700 transition flex items-center gap-2">
-                <i class="ph ph-sign-out text-lg"></i> <span class="hidden sm:inline">Sair</span>
-            </button>
+            <div class="flex items-center gap-2">
+                <!-- Instalar como app / atalho (aparece só quando o navegador permite) -->
+                <button id="btn-install" onclick="installApp()" class="hidden text-xs text-emerald-300 hover:text-white font-medium px-3 py-2 rounded border border-emerald-600/50 bg-emerald-900/20 hover:bg-emerald-700/40 transition flex items-center gap-2" title="Instalar como app">
+                    <i class="ph ph-download-simple text-lg"></i> <span class="hidden sm:inline">Instalar app</span>
+                </button>
+
+                <!-- Visitante: "Admin" (abre o login). Admin logado: "Sair" -->
+                <button id="btn-auth" onclick="onAuthButtonClick()" class="text-xs text-slate-300 hover:text-white font-medium px-3 py-2 rounded border border-slate-700 hover:bg-slate-700 transition flex items-center gap-2">
+                    <i id="btn-auth-icon" class="ph ph-lock-key text-lg"></i> <span id="btn-auth-label" class="hidden sm:inline">Admin</span>
+                </button>
+            </div>
         </div>
     </nav>
 
@@ -361,12 +380,12 @@
                     <h2 class="text-2xl font-bold text-white">Visão Geral</h2>
                     <p class="text-sm text-slate-400">Acompanhamento financeiro e status dos participantes.</p>
                 </div>
-                <div class="flex flex-wrap gap-2 justify-end">
+                <div class="flex flex-wrap gap-2 justify-start sm:justify-end w-full sm:w-auto">
                     <button id="btn-reset" onclick="resetData()" class="hidden text-xs text-rose-400 hover:text-rose-300 font-bold px-3 py-2 border border-rose-900 rounded hover:bg-rose-900/20 transition flex items-center gap-2">
                         <i class="ph ph-trash"></i> RESETAR TUDO
                     </button>
                     
-                    <div id="admin-actions" class="hidden flex gap-2">
+                    <div id="admin-actions" class="hidden flex flex-wrap gap-2 justify-end">
                         <button onclick="document.getElementById('csvInput').click()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 px-3 py-2 rounded text-xs font-bold uppercase transition flex items-center gap-2">
                             <i class="ph ph-file-csv text-green-400 text-lg"></i> Importar CSV
                         </button>
@@ -501,69 +520,34 @@
                     </div>
                 </div>
 
-                <!-- Barra Progresso Global -->
-                <div class="card lg:col-span-2 flex flex-col justify-between">
-                    <div>
-                        <div class="flex justify-between items-center mb-6 border-b border-slate-700 pb-2">
-                            <h3 class="text-sm font-bold text-slate-300 flex items-center gap-2">
-                                <i class="ph ph-trend-up text-emerald-400 text-lg"></i> Evolução da Arrecadação
-                            </h3>
-                            <span id="metaLabel" class="text-xs font-mono text-slate-500 bg-slate-900 px-2 py-1 rounded border border-slate-700">Meta: R$ 0</span>
-                        </div>
-                        
-                        <div class="relative pt-6 pb-2">
-                            <div id="mainProgressBarContainer" class="w-full bg-slate-900 rounded-full h-6 border border-slate-700 relative">
-                                <div id="mainProgressBar" class="bg-gradient-to-r from-emerald-600 to-teal-400 h-full rounded-full flex items-center justify-end" style="width: 0%">
-                                    <div class="santa-badge">
-                                        <span class="santa-emoji">🎅</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex justify-between mt-2 text-xs font-bold text-slate-500">
-                                <span>0%</span>
-                                <span id="mainProgressText" class="text-emerald-400">0%</span>
-                                <span>100%</span>
-                            </div>
-                        </div>
-
-                        <!-- Contagem regressiva para o Natal -->
-                        <div class="mt-4 flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-gradient-to-r from-emerald-900/30 via-slate-900 to-rose-900/20 px-4 py-3">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span class="text-2xl leading-none">🎄</span>
-                                <div class="min-w-0">
-                                    <p id="xmasCountdownTitle" class="text-sm font-bold text-white truncate">Contando os dias...</p>
-                                    <p id="xmasCountdownSub" class="text-[11px] text-slate-400 truncate">Cada parcela em dia aproxima a Casa do Natal.</p>
-                                </div>
-                            </div>
-                            <span id="xmasDueChip" class="flex-shrink-0 text-[10px] font-bold uppercase tracking-wider rounded-full px-2.5 py-1 border border-slate-600 text-slate-300"></span>
-                        </div>
-
-                        <!-- Arrecadação por mês -->
-                        <div class="mt-5">
-                            <div class="flex items-center justify-between mb-2">
-                                <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Arrecadação por mês</p>
-                                <div class="flex items-center gap-3 text-[10px] text-slate-500">
-                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-emerald-400"></span>Completo</span>
-                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-amber-400"></span>Parcial</span>
-                                </div>
-                            </div>
-                            <div id="monthlyChart" class="grid grid-cols-12 gap-1.5 sm:gap-2"></div>
-                        </div>
+                <!-- Arrecadação por mês + contagem regressiva -->
+                <div class="card lg:col-span-2 flex flex-col justify-between gap-5">
+                    <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+                        <h3 class="text-sm font-bold text-slate-300 flex items-center gap-2">
+                            <i class="ph ph-chart-bar text-emerald-400 text-lg"></i> Arrecadação por mês
+                        </h3>
+                        <span id="metaLabel" class="text-xs font-mono text-slate-500 bg-slate-900 px-2 py-1 rounded border border-slate-700">Meta: R$ 0</span>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-4 mt-6">
-                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center shadow-inner">
-                            <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">Total Esperado</p>
-                            <p id="summaryTotalExpected" class="text-sm sm:text-lg font-bold text-white">R$ 0</p>
+                    <!-- Contagem regressiva para o Natal -->
+                    <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-gradient-to-r from-emerald-900/30 via-slate-900 to-rose-900/20 px-4 py-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="text-2xl leading-none">🎄</span>
+                            <div class="min-w-0">
+                                <p id="xmasCountdownTitle" class="text-sm font-bold text-white truncate">Contando os dias...</p>
+                                <p id="xmasCountdownSub" class="text-[11px] text-slate-400 truncate">Cada parcela em dia aproxima a Casa do Natal.</p>
+                            </div>
                         </div>
-                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center shadow-inner">
-                            <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">Em Caixa</p>
-                            <p id="summaryTotalPaid" class="text-sm sm:text-lg font-bold text-emerald-400">R$ 0</p>
+                        <span id="xmasDueChip" class="flex-shrink-0 text-[10px] font-bold uppercase tracking-wider rounded-full px-2.5 py-1 border border-slate-600 text-slate-300"></span>
+                    </div>
+
+                    <!-- Gráfico por mês -->
+                    <div>
+                        <div class="flex items-center justify-end gap-3 mb-2 text-[10px] text-slate-500">
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-emerald-400"></span>Completo</span>
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-amber-400"></span>Parcial</span>
                         </div>
-                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center shadow-inner">
-                            <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">A Receber</p>
-                            <p id="summaryTotalMissing" class="text-sm sm:text-lg font-bold text-rose-400">R$ 0</p>
-                        </div>
+                        <div id="monthlyChart" class="grid grid-cols-12 gap-1.5 sm:gap-2"></div>
                     </div>
                 </div>
             </div>
@@ -580,7 +564,7 @@
                     </div>
                 </div>
                 
-                <div class="overflow-x-auto">
+                <div class="hidden md:block overflow-x-auto">
                     <table class="w-full text-left border-collapse table-compact">
                         <thead>
                             <tr class="bg-slate-900 text-slate-400 text-[10px] uppercase font-bold border-b border-slate-700">
@@ -608,6 +592,17 @@
                             <!-- JS -->
                         </tbody>
                     </table>
+                </div>
+
+                <!-- Celular: um cartão por pessoa (toque para ver os detalhes) -->
+                <div class="md:hidden bg-slate-800">
+                    <div class="px-4 py-2 border-b border-slate-700 flex items-center gap-3 text-[10px] text-slate-400 bg-slate-900/40">
+                        <span class="font-bold uppercase tracking-wider text-slate-500">Jan a Dez</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-emerald-500"></span>Pago</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-amber-400"></span>Parcial</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-rose-500/60"></span>Aberto</span>
+                    </div>
+                    <div id="participantsCards" class="divide-y divide-slate-700"></div>
                 </div>
             </div>
         </div>
@@ -796,7 +791,7 @@
                 <label class="mt-4 flex items-start gap-3 bg-sky-900/10 p-3 rounded border border-sky-400/20 hover:border-sky-400/50 cursor-pointer transition">
                     <input type="checkbox" id="editEliminated" class="mt-1 w-4 h-4 accent-sky-400 cursor-pointer">
                     <span>
-                        <span class="block text-sm font-bold text-sky-100">&#x1F6F7; Eliminado (saiu do trenó do Papai Noel)</span>
+                        <span class="block text-sm font-bold text-sky-100">&#x1F6F7; Eliminado (desistiu do Natal)</span>
                         <span class="block text-[11px] text-slate-500 mt-0.5">Fica na lista com visual de eliminado, deixa de entrar em "Falta receber", inadimplentes e cobranças no WhatsApp. O que já foi pago continua no caixa.</span>
                     </span>
                 </label>
@@ -832,6 +827,13 @@
                     <i class="ph ph-trash"></i> Excluir
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- Detalhes do participante (somente leitura, abre para todos) -->
+    <div id="detailModal" class="hidden fixed inset-0 z-[140] items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm" onclick="if(event.target===this) closeDetails()">
+        <div class="w-full sm:max-w-lg bg-slate-800 border border-slate-600 rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto fade-in">
+            <div id="detailBody"></div>
         </div>
     </div>
 
@@ -920,7 +922,8 @@
         const SUPABASE_URL = "https://nctjowqubtfbejipxhhd.supabase.co";
         const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jdGpvd3F1YnRmYmVqaXB4aGhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjczODk1NjYsImV4cCI6MjA4Mjk2NTU2Nn0.63GaaShzKx0oO6n4ci0Rj3onmenYycjcE0EN7vVvErE";
         const SUPABASE_TABLE = "app_state"; 
-        const SUPABASE_KEYS = { participants: "participants", goals: "goals", fine: "fine" };
+        const SUPABASE_KEYS = { participants: "participants", goals: "goals", fine: "fine", contacts: "contacts" };
+        let _cloudReadOk = false; // só gravamos na nuvem depois de ler o que já existe lá
 
         let sb = null;
         if (typeof supabase !== 'undefined') {
@@ -930,13 +933,10 @@
         }
 
         // --- AUTH ---
-        const AUTH_USERS = {
-            admin: { password: 'Admin2026', role: 'admin' },
-            natal: { password: '2026', role: 'viewer' }
-        };
-
-        let currentRole = null; 
+        // Todo mundo entra direto como leitor (sem senha). Só o admin faz login (Supabase Auth).
+        let currentRole = 'viewer';
         let isAdmin = false;
+        let _loggingOut = false;
 
         function setRole(role) {
             currentRole = role;
@@ -950,15 +950,21 @@
             const adminActions = document.getElementById('admin-actions');
             const resetBtn = document.getElementById('btn-reset');
             const editColHead = document.getElementById('editColHead');
+            const tabGroup = document.getElementById('tabGroup');
+
+            document.body.classList.toggle('is-admin', isAdmin);
+            document.getElementById('btn-auth-icon').className = isAdmin ? 'ph ph-sign-out text-lg' : 'ph ph-lock-key text-lg';
+            document.getElementById('btn-auth-label').textContent = isAdmin ? 'Sair' : 'Admin';
+            tabGroup.classList.toggle('hidden', !isAdmin);
 
             if (!isAdmin) {
                 btnAdmin.classList.add('hidden');
                 if (!viewAdmin.classList.contains('hidden')) switchTab('dashboard');
-                
+
                 adminActions.classList.add('hidden');
                 resetBtn.classList.add('hidden');
                 editColHead.classList.add('hidden');
-                
+
                 // Remove edit columns from table rows
                 document.querySelectorAll('.edit-col').forEach(el => el.classList.add('hidden'));
             } else {
@@ -976,22 +982,51 @@
             return false;
         }
 
-        function initAuth() {
-            const sessionRaw = localStorage.getItem('natal2026_session');
-            if (sessionRaw) {
-                try {
-                    const sess = JSON.parse(sessionRaw);
-                    if (sess && (sess.role === 'admin' || sess.role === 'viewer')) {
-                        setRole(sess.role);
-                        document.getElementById('loginOverlay').classList.add('hidden');
-                        return;
-                    }
-                } catch (e) {}
-            }
-            // Enter para logar
+        async function initAuth() {
+            try { localStorage.removeItem('natal2026_session'); } catch (e) {} // sessão antiga (senha local) não vale mais
+            setRole('viewer');
+
             document.getElementById('loginPass').addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') doLogin();
             });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { closeLogin(); closeDetails(); }
+            });
+
+            if (!sb) return;
+
+            // O admin continua logado neste aparelho (a sessão fica guardada pelo Supabase)
+            try {
+                const { data } = await sb.auth.getSession();
+                if (data && data.session) setRole('admin');
+            } catch (e) {
+                console.warn('Não foi possível checar a sessão do admin.', e);
+            }
+
+            sb.auth.onAuthStateChange((event) => {
+                if (event === 'SIGNED_OUT' && isAdmin && !_loggingOut) {
+                    showToast('🔒 Sessão do admin encerrada. Entre novamente.', 'warning');
+                    setTimeout(() => location.reload(), 900);
+                }
+            });
+        }
+
+        function onAuthButtonClick() {
+            if (isAdmin) logout();
+            else openLogin();
+        }
+
+        function openLogin() {
+            const savedEmail = (() => { try { return localStorage.getItem('natal2026_admin_email') || ''; } catch (e) { return ''; } })();
+            document.getElementById('loginEmail').value = savedEmail;
+            document.getElementById('loginPass').value = '';
+            document.getElementById('loginError').classList.add('hidden');
+            document.getElementById('loginOverlay').classList.remove('hidden');
+            setTimeout(() => document.getElementById(savedEmail ? 'loginPass' : 'loginEmail').focus(), 60);
+        }
+
+        function closeLogin() {
+            document.getElementById('loginOverlay').classList.add('hidden');
         }
 
         function toggleLoginPassVisibility() {
@@ -1006,54 +1041,105 @@
             }
         }
 
-        function doLogin() {
-            const btn = document.getElementById('loginBtn');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="ph ph-spinner animate-spin mr-2"></i>Verificando...';
-            setTimeout(() => {
-                _doLoginLogic();
-                btn.disabled = false;
-                btn.innerHTML = 'ACESSAR SISTEMA';
-            }, 400);
+        function showLoginError(msg) {
+            const err = document.getElementById('loginError');
+            err.innerText = msg;
+            err.classList.remove('hidden');
+            err.classList.remove('shake');
+            void err.offsetWidth; // reflow para reiniciar animação
+            err.classList.add('shake');
         }
 
-        function _doLoginLogic() {
-            const user = (document.getElementById('loginUser').value || '').trim().toLowerCase();
-            const pass = (document.getElementById('loginPass').value || '').trim();
-            const err = document.getElementById('loginError');
+        async function doLogin() {
+            const btn = document.getElementById('loginBtn');
+            const email = (document.getElementById('loginEmail').value || '').trim().toLowerCase();
+            const pass = document.getElementById('loginPass').value || '';
 
-            const rec = AUTH_USERS[user];
-            if (!rec || rec.password !== pass) {
-                err.innerText = 'Usuário ou senha incorretos.';
-                err.classList.remove('hidden');
-                err.classList.remove('shake');
-                void err.offsetWidth; // reflow para reiniciar animação
-                err.classList.add('shake');
+            if (!sb) { showLoginError('Sem conexão com a nuvem. Confira a internet e tente de novo.'); return; }
+            if (!email || !pass) { showLoginError('Informe o e-mail e a senha do admin.'); return; }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="ph ph-spinner animate-spin mr-2"></i>Verificando...';
+
+            let ok = false;
+            try {
+                const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+                ok = !error && !!(data && data.session);
+            } catch (e) {
+                ok = false;
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = 'ENTRAR COMO ADMIN';
+
+            if (!ok) {
+                showLoginError('E-mail ou senha incorretos.');
                 document.getElementById('loginPass').value = '';
                 document.getElementById('loginPass').focus();
                 return;
             }
 
-            setRole(rec.role);
-            localStorage.setItem('natal2026_session', JSON.stringify({ role: rec.role, user }));
-            document.getElementById('loginOverlay').classList.add('hidden');
-            
-            // Recalcula para atualizar UI (colunas de edição)
-            calculateTotalsAndRender();
+            try { localStorage.setItem('natal2026_admin_email', email); } catch (e) {}
+            closeLogin();
+            setRole('admin');
+            await loadFromLocal(); // recarrega já como admin (traz também os contatos do WhatsApp)
+            showToast('🔓 Bem-vindo, admin!', 'success');
         }
 
-        function logout() {
-            localStorage.removeItem('natal2026_session');
-            setRole(null);
-            isAdmin = false;
-            document.getElementById('loginOverlay').classList.remove('hidden');
-            document.getElementById('loginUser').value = '';
-            document.getElementById('loginPass').value = '';
+        async function logout() {
+            _loggingOut = true;
+            try { if (sb) await sb.auth.signOut(); } catch (e) {}
+            location.reload();
+        }
+
+        // --- INSTALAR COMO APP (atalho na área de trabalho / tela inicial) ---
+        let _deferredInstall = null;
+
+        function isStandaloneApp() {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        }
+
+        function isIOSDevice() {
+            return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        }
+
+        function refreshInstallBtn() {
+            const btn = document.getElementById('btn-install');
+            if (!btn) return;
+            const show = !isStandaloneApp() && (!!_deferredInstall || isIOSDevice());
+            btn.classList.toggle('hidden', !show);
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            _deferredInstall = e;
+            refreshInstallBtn();
+        });
+
+        window.addEventListener('appinstalled', () => {
+            _deferredInstall = null;
+            refreshInstallBtn();
+            showToast('✅ App instalado! Procure o atalho "Natal 2026".', 'success', 5000);
+        });
+
+        async function installApp() {
+            if (_deferredInstall) {
+                _deferredInstall.prompt();
+                try { await _deferredInstall.userChoice; } catch (e) {}
+                _deferredInstall = null;
+                refreshInstallBtn();
+                return;
+            }
+            if (isIOSDevice()) {
+                showToast('No iPhone: toque em Compartilhar (quadrado com seta) e depois em "Adicionar à Tela de Início".', 'info', 9000);
+                return;
+            }
+            showToast('No menu do navegador, escolha "Instalar app" ou "Adicionar à tela inicial".', 'info', 7000);
         }
 
         // --- INIT ---
         document.addEventListener('DOMContentLoaded', async () => {
-            initAuth();
+            await initAuth();
             await loadFromLocal();
             initDatePickers();
             renderMonthlyGoalsInputs();
@@ -1063,8 +1149,14 @@
             document.getElementById('fineThreshold').value = fineConfig.threshold;
             document.getElementById('fineValue').value = fineConfig.value;
 
-            // Check auto multa
-            setTimeout(checkAndApplyFinesAutomatic, 1000); 
+            // Check auto multa (só o admin aplica e salva)
+            setTimeout(checkAndApplyFinesAutomatic, 1000);
+
+            // App instalável
+            refreshInstallBtn();
+            if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            }
         });
 
         // --- CLOUD STATUS UI ---
@@ -1080,11 +1172,11 @@
             
             if (status === 'saving') {
                 dot.classList.add('status-saving');
-                text.innerText = 'Salvando na nuvem...';
+                text.innerText = isAdmin ? 'Salvando na nuvem...' : 'Atualizando...';
                 text.className = 'text-amber-400';
             } else if (status === 'saved') {
                 dot.classList.add('status-saved');
-                text.innerText = 'Salvo na Nuvem';
+                text.innerText = isAdmin ? 'Salvo na Nuvem' : 'Dados atualizados';
                 text.className = 'text-emerald-400';
             } else if (status === 'local') {
                 dot.classList.add('status-saved');
@@ -1109,9 +1201,10 @@
                     const { data, error } = await sb
                         .from(SUPABASE_TABLE)
                         .select("key,value")
-                        .in("key", [SUPABASE_KEYS.participants, SUPABASE_KEYS.goals, SUPABASE_KEYS.fine]);
+                        .in("key", [SUPABASE_KEYS.participants, SUPABASE_KEYS.goals, SUPABASE_KEYS.fine, SUPABASE_KEYS.contacts]);
 
                     if (error) throw error;
+                    _cloudReadOk = true;
 
                     const map = {};
                     (data || []).forEach(row => { map[row.key] = row.value; });
@@ -1121,6 +1214,14 @@
                     
                     if (map[SUPABASE_KEYS.participants] && Array.isArray(map[SUPABASE_KEYS.participants])) {
                         participantsData = map[SUPABASE_KEYS.participants];
+
+                        // WhatsApp: fica num registro separado que só o admin consegue ler
+                        const contacts = (isAdmin && map[SUPABASE_KEYS.contacts] && typeof map[SUPABASE_KEYS.contacts] === 'object') ? map[SUPABASE_KEYS.contacts] : {};
+                        participantsData.forEach(p => {
+                            if (isAdmin) { if (contacts[p.id]) p.whatsapp = String(contacts[p.id]); }
+                            else { delete p.whatsapp; } // visitante nunca guarda número de ninguém
+                        });
+                        cacheLocalCopy();
                         loaded = true;
                         updateCloudStatus('saved');
                         console.log("Dados carregados do Supabase.");
@@ -1171,11 +1272,15 @@
             calculateTotalsAndRender();
         }
 
-        async function saveToLocal() {
-            // 1. Salvar IMEDIATAMENTE no LocalStorage (Backup Garantido)
+        // Lista pública: sem o número de WhatsApp (ele vai num registro separado, só do admin)
+        function publicParticipants() {
+            return participantsData.map(p => { const { whatsapp, ...rest } = p; return rest; });
+        }
+
+        function cacheLocalCopy() {
             try {
                 localStorage.setItem('natal2026_backup', JSON.stringify({
-                    participantsData,
+                    participantsData: publicParticipants(),
                     monthlyGoals,
                     fineConfig,
                     lastSaved: new Date().toISOString()
@@ -1183,19 +1288,37 @@
             } catch (e) {
                 console.error("Falha ao salvar localmente:", e);
             }
+        }
 
-            // 2. Tentar salvar no Supabase
+        async function saveToLocal() {
+            // 1. Cópia local imediata (sem WhatsApp)
+            cacheLocalCopy();
+
+            // Só o admin grava na nuvem
+            if (!isAdmin) return;
+
+            // 2. Supabase
             if (!sb) {
+                updateCloudStatus('local');
+                return;
+            }
+            // Se não conseguimos ler a nuvem nesta sessão, não sobrescrevemos o que está lá
+            if (!_cloudReadOk) {
                 updateCloudStatus('local');
                 return;
             }
 
             updateCloudStatus('saving');
-            
+
+            const now = new Date().toISOString();
+            const contacts = {};
+            participantsData.forEach(p => { if (p.whatsapp) contacts[p.id] = String(p.whatsapp); });
+
             const rows = [
-                { key: SUPABASE_KEYS.participants, value: participantsData, updated_at: new Date().toISOString() },
-                { key: SUPABASE_KEYS.goals, value: monthlyGoals, updated_at: new Date().toISOString() },
-                { key: SUPABASE_KEYS.fine, value: fineConfig, updated_at: new Date().toISOString() }
+                { key: SUPABASE_KEYS.participants, value: publicParticipants(), updated_at: now },
+                { key: SUPABASE_KEYS.goals, value: monthlyGoals, updated_at: now },
+                { key: SUPABASE_KEYS.fine, value: fineConfig, updated_at: now },
+                { key: SUPABASE_KEYS.contacts, value: contacts, updated_at: now }
             ];
 
             try {
@@ -1286,7 +1409,7 @@
                 peopleOk = activePeople.length;
                 peoplePending = 0;
             } else {
-                peopleOk = activePeople.filter(p => (p.months[_currentMonth] || 0) >= _currentMonthGoal).length;
+                peopleOk = activePeople.filter(p => (p.months[_currentMonth] || 0) >= personMonthGoal(p, _currentMonth)).length;
                 peoplePending = activePeople.length - peopleOk;
             }
 
@@ -1314,7 +1437,7 @@
                     <div class="flex items-end gap-2 mt-1 flex-wrap">
                         <h2 class="text-3xl font-bold text-white">${activePeople.length}</h2>
                         <span class="text-xs text-emerald-300 font-bold mb-1.5 px-2 py-0.5 rounded bg-emerald-900/50 border border-emerald-500/30">${peopleQuitados} Quitados</span>
-                        ${eliminatedCount > 0 ? `<span class="text-xs text-sky-200 font-bold mb-1.5 px-2 py-0.5 rounded bg-sky-900/40 border border-sky-400/30" title="Desistiram do Natal">&#x1F6F7; ${eliminatedCount} fora do trenó</span>` : ''}
+                        ${eliminatedCount > 0 ? `<span class="text-xs text-sky-200 font-bold mb-1.5 px-2 py-0.5 rounded bg-sky-900/40 border border-sky-400/30" title="Desistiram do Natal">&#x1F6F7; ${eliminatedCount} Eliminado${eliminatedCount > 1 ? 's' : ''}</span>` : ''}
                     </div>
                 </div>
                 <div class="card border-l-4 border-l-amber-500 hover:bg-slate-800/80 transition shadow-lg">
@@ -1326,9 +1449,6 @@
             // Charts & Visuals
             const pct = Math.max(0, Math.min(Number(progress) || 0, 100));
             
-            // Santa Bar
-            document.getElementById('mainProgressBar').style.width = `${pct}%`;
-            document.getElementById('mainProgressText').innerText = `${pct.toFixed(0)}%`;
             document.getElementById('metaLabel').innerText = `Meta: R$ ${totalEsperado.toLocaleString('pt-BR')}`;
 
             // Árvore de Natal (enche de baixo para cima)
@@ -1371,16 +1491,11 @@
             document.getElementById('countOk').innerText = peopleOk;
             document.getElementById('countPending').innerText = peoplePending;
             
-            // Small stats
-            document.getElementById('summaryTotalExpected').innerText = `R$ ${totalEsperado.toLocaleString('pt-BR')}`;
-            document.getElementById('summaryTotalPaid').innerText = `R$ ${totalArrecadado.toLocaleString('pt-BR')}`;
-            document.getElementById('summaryTotalMissing').innerText = `R$ ${totalFalta.toLocaleString('pt-BR')}`;
-
             // Sort alphabetical
             // Ativos primeiro (A-Z), eliminados no fim da lista (A-Z)
             participantsData.sort((a,b) => ((a.eliminated ? 1 : 0) - (b.eliminated ? 1 : 0)) || (a.name||'').localeCompare((b.name||''), 'pt-BR', {sensitivity:'base'}));
 
-            renderTable(participantsData);
+            renderParticipants(participantsData);
             if(isAdmin) renderAdminUserList();
         }
 
@@ -1391,8 +1506,10 @@
         function paintTree(p) {
             const clip = document.getElementById('treeClipRect');
             if (!clip) return;
-            const totalHeight = 140; // do pé do tronco (y=182) até o topo da árvore (y=42)
-            const fillH = (p / 100) * totalHeight;
+            // Tronco (20) + folhas (120): a árvore só chega ao topo em 100%
+            const fillH = p <= 0 ? 0 : 20 + (p / 100) * 120;
+            const pctEl = document.getElementById('treePercent');
+            if (pctEl) pctEl.textContent = `${Math.round(p)}%`;
             clip.setAttribute('y', (182 - fillH).toFixed(2));
             clip.setAttribute('height', fillH.toFixed(2));
 
@@ -1459,12 +1576,193 @@
                 return `
                     <div class="flex flex-col items-center gap-1 ${isFutureEmpty ? 'opacity-50' : ''}" title="${tip}">
                         <span class="text-[8px] sm:text-[9px] font-bold tabular-nums ${valueColor}">${paid > 0 ? fmt(paid) : '-'}</span>
-                        <div class="w-full h-24 bg-slate-900 border ${isNow ? 'border-indigo-400/70 ring-1 ring-indigo-400/40' : 'border-slate-700'} rounded-md relative overflow-hidden">
+                        <div class="w-full h-28 sm:h-36 bg-slate-900 border ${isNow ? 'border-indigo-400/70 ring-1 ring-indigo-400/40' : 'border-slate-700'} rounded-md relative overflow-hidden">
                             ${heightPct > 0 ? `<div class="month-bar-fill absolute left-0 right-0 bottom-0 rounded-t-sm" style="height:${heightPct}%;background:${fillBg}"></div>` : ''}
                         </div>
                         <span class="text-[9px] sm:text-[10px] uppercase font-bold ${isNow ? 'text-indigo-300' : 'text-slate-500'}">${abbr}</span>
                     </div>`;
             }).join('');
+        }
+
+        // --- HELPERS DE PARTICIPANTE ---
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function fmtMoney(v) {
+            return (Number(v) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+        }
+
+        // Meta do mês para a pessoa (no mês de aniversário não há cobrança)
+        function personMonthGoal(p, m) {
+            return p.birthdayMonth == m ? 0 : (monthlyGoals[m] || 0);
+        }
+
+        function personStatus(p) {
+            if (p.eliminated) return { label: 'Eliminado', icon: '🛷', cls: 'text-sky-200 bg-sky-900/40 border-sky-400/30' };
+            if (p.missing <= 0) return { label: 'Quitado', icon: '✅', cls: 'text-emerald-200 bg-emerald-900/40 border-emerald-400/30' };
+            const m = new Date().getMonth();
+            const ok = (p.months[m] || 0) >= personMonthGoal(p, m);
+            return ok
+                ? { label: 'Adimplente', icon: '👍', cls: 'text-emerald-200 bg-emerald-900/30 border-emerald-500/30' }
+                : { label: 'Inadimplente', icon: '⚠️', cls: 'text-rose-200 bg-rose-900/30 border-rose-500/30' };
+        }
+
+        function avatarMarkup(p, size, txt) {
+            const gray = p.eliminated ? ' style="filter:grayscale(1)"' : '';
+            if (p.photo && String(p.photo).trim() !== '') {
+                return `<div${gray} class="${size} rounded-full overflow-hidden border-2 border-slate-600 flex-shrink-0 bg-slate-800"><img src="${esc(p.photo)}" class="profile-pic" alt="" onerror="this.src=''"></div>`;
+            }
+            return `<div${gray} class="${size} rounded-full bg-slate-700 flex items-center justify-center ${txt} text-slate-300 border border-slate-600 font-bold flex-shrink-0">${esc((p.name || '?').charAt(0).toUpperCase())}</div>`;
+        }
+
+        function renderParticipants(data) {
+            renderTable(data);
+            renderCards(data);
+        }
+
+        // --- CELULAR: um cartão por pessoa ---
+        function renderCards(data) {
+            const box = document.getElementById('participantsCards');
+            if (!box) return;
+            if (!data.length) {
+                box.innerHTML = '<p class="p-8 text-center text-slate-500 italic text-sm">Nenhum participante encontrado.</p>';
+                return;
+            }
+            const nowM = new Date().getMonth();
+
+            box.innerHTML = data.map(p => {
+                const realIndex = participantsData.findIndex(pp => pp.id === p.id);
+                const st = personStatus(p);
+
+                const squares = (p.months || []).map((val, idx) => {
+                    const goal = personMonthGoal(p, idx);
+                    let color = 'bg-slate-700/60';
+                    if (p.birthdayMonth == idx) color = 'bg-fuchsia-400/60';
+                    else if (goal > 0) color = val >= goal ? 'bg-emerald-500' : (val > 0 ? 'bg-amber-400' : 'bg-rose-500/50');
+                    else if (val > 0) color = 'bg-emerald-500';
+                    const now = idx === nowM ? ' ring-1 ring-indigo-300' : '';
+                    return `<span class="h-2.5 flex-1 rounded-sm ${color}${now}"></span>`;
+                }).join('');
+
+                let right = '<i class="ph ph-caret-right text-slate-500 text-lg flex-shrink-0"></i>';
+                if (isAdmin) {
+                    let wa = '';
+                    if (p.missing > 0 && p.whatsapp) wa = `<button onclick="notifyOneWhatsapp(${realIndex})" class="text-emerald-400 hover:text-white p-2 rounded hover:bg-emerald-600 transition" title="Notificar via WhatsApp"><i class="ph ph-whatsapp-logo text-xl"></i></button>`;
+                    else if (p.missing > 0) wa = '<button class="text-slate-600 p-2 rounded cursor-not-allowed" title="WhatsApp não cadastrado"><i class="ph ph-whatsapp-logo text-xl"></i></button>';
+                    right = `<div class="flex flex-col items-center flex-shrink-0" onclick="event.stopPropagation()">
+                                <button onclick="openEditModal(${realIndex})" class="text-indigo-400 hover:text-white p-2 rounded hover:bg-indigo-600 transition" title="Editar"><i class="ph ph-pencil-simple text-xl"></i></button>${wa}
+                             </div>`;
+                }
+
+                return `
+                <div class="flex items-center gap-3 px-4 py-3 active:bg-slate-700/40 cursor-pointer ${p.eliminated ? 'opacity-60' : ''}" onclick="openDetails('${esc(p.id)}')">
+                    ${avatarMarkup(p, 'w-11 h-11', 'text-sm')}
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-semibold truncate ${p.eliminated ? 'line-through decoration-sky-400/60 text-slate-400' : 'text-white'}">${esc(p.name)}</span>
+                            <span class="text-[9px] font-bold uppercase tracking-wider rounded px-1.5 py-0.5 border ${st.cls}">${st.icon} ${st.label}</span>
+                        </div>
+                        <div class="flex gap-[3px] mt-2">${squares}</div>
+                        <div class="flex justify-between mt-1.5 text-[11px] font-mono">
+                            <span class="text-emerald-400">Pago R$ ${fmtMoney(p.totalPaid)}</span>
+                            <span class="${p.missing > 0 ? 'text-rose-400' : 'text-slate-500'}">Falta R$ ${fmtMoney(p.missing)}</span>
+                        </div>
+                    </div>
+                    ${right}
+                </div>`;
+            }).join('');
+        }
+
+        // --- DETALHES DA PESSOA (somente leitura) ---
+        function openDetails(id) {
+            const p = participantsData.find(pp => String(pp.id) === String(id));
+            if (!p) return;
+            const st = personStatus(p);
+            const now = new Date();
+            const nowM = now.getMonth();
+            const realIndex = participantsData.findIndex(pp => pp.id === p.id);
+
+            const monthsHTML = (p.months || []).map((val, idx) => {
+                const goal = personMonthGoal(p, idx);
+                let cls = 'bg-slate-900 border-slate-700 text-slate-500';
+                let state = 'Sem cobrança';
+                if (p.birthdayMonth == idx) { cls = 'bg-fuchsia-900/30 border-fuchsia-400/40 text-fuchsia-200'; state = '🎂 Aniversário'; }
+                else if (goal > 0) {
+                    if (val >= goal) { cls = 'bg-emerald-900/30 border-emerald-500/40 text-emerald-300'; state = 'Pago'; }
+                    else if (val > 0) { cls = 'bg-amber-900/30 border-amber-500/40 text-amber-300'; state = `Faltam R$ ${fmtMoney(goal - val)}`; }
+                    else { cls = 'bg-rose-900/20 border-rose-500/30 text-rose-300'; state = `Meta R$ ${fmtMoney(goal)}`; }
+                } else if (val > 0) { cls = 'bg-emerald-900/30 border-emerald-500/40 text-emerald-300'; state = 'Pago'; }
+                const ring = idx === nowM ? ' ring-1 ring-indigo-400' : '';
+                return `<div class="rounded-lg border px-2 py-2 text-center ${cls}${ring}">
+                            <p class="text-[10px] font-bold uppercase tracking-wider opacity-80">${MONTH_ABBR[idx]}</p>
+                            <p class="text-sm font-bold font-mono mt-0.5">${val > 0 ? 'R$ ' + fmtMoney(val) : '-'}</p>
+                            <p class="text-[9px] opacity-80 mt-0.5">${state}</p>
+                        </div>`;
+            }).join('');
+
+            const chips = [];
+            if (p.fine > 0) chips.push(`<span class="text-[11px] font-bold text-rose-300 bg-rose-900/30 border border-rose-500/30 rounded-full px-2.5 py-1">Multa R$ ${fmtMoney(p.fine)}</span>`);
+            if (p.extra > 0) chips.push(`<span class="text-[11px] font-bold text-indigo-300 bg-indigo-900/30 border border-indigo-500/30 rounded-full px-2.5 py-1">Extra pago R$ ${fmtMoney(p.extra)}</span>`);
+            if (p.birthdayMonth !== null && p.birthdayMonth !== undefined && p.birthdayMonth >= 0 && p.birthdayMonth < 12) {
+                chips.push(`<span class="text-[11px] font-bold text-fuchsia-200 bg-fuchsia-900/30 border border-fuchsia-400/30 rounded-full px-2.5 py-1">🎂 Aniversário em ${MONTHS_FULL[p.birthdayMonth]} (sem cobrança)</span>`);
+            }
+
+            // Parcela do mês atual ainda em aberto
+            let dueLine = '';
+            const goalNow = personMonthGoal(p, nowM);
+            const paidNow = p.months[nowM] || 0;
+            if (!p.eliminated && p.missing > 0 && goalNow > 0 && paidNow < goalNow) {
+                const dueDay = parseInt((fineConfig.deadline || '20/12/2026').split('/')[0]) || 20;
+                const dueDate = `${String(dueDay).padStart(2, '0')}/${String(nowM + 1).padStart(2, '0')}`;
+                dueLine = `<div class="rounded-xl border border-slate-700 bg-slate-900/60 px-4 py-3 text-sm text-slate-200">
+                                📅 Parcela de <strong>${MONTHS_FULL[nowM]}</strong>: faltam <strong class="text-rose-300">R$ ${fmtMoney(goalNow - paidNow)}</strong> (vence dia ${dueDate})
+                           </div>`;
+            }
+
+            const editBtn = isAdmin
+                ? `<button onclick="closeDetails(); openEditModal(${realIndex})" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition"><i class="ph ph-pencil-simple text-lg"></i> Editar participante</button>`
+                : '<p class="text-[10px] text-center text-slate-500 flex items-center justify-center gap-1"><i class="ph ph-eye"></i> Somente leitura</p>';
+
+            document.getElementById('detailBody').innerHTML = `
+                <div class="sticky top-0 z-10 bg-slate-800/95 backdrop-blur px-5 pt-3 pb-3 border-b border-slate-700">
+                    <div class="mx-auto mb-2 h-1 w-10 rounded-full bg-slate-600 sm:hidden"></div>
+                    <div class="flex items-center gap-3">
+                        ${avatarMarkup(p, 'w-14 h-14', 'text-xl')}
+                        <div class="min-w-0 flex-1">
+                            <h3 class="text-lg font-bold truncate ${p.eliminated ? 'line-through decoration-sky-400/60 text-slate-400' : 'text-white'}">${esc(p.name)}</h3>
+                            <span class="inline-block mt-1 text-[10px] font-bold uppercase tracking-wider rounded px-2 py-0.5 border ${st.cls}">${st.icon} ${st.label}</span>
+                        </div>
+                        <button onclick="closeDetails()" aria-label="Fechar" class="text-slate-400 hover:text-white p-2 -mr-2"><i class="ph ph-x text-xl"></i></button>
+                    </div>
+                </div>
+                <div class="p-5 space-y-4" style="padding-bottom:max(1.25rem, env(safe-area-inset-bottom))">
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="rounded-xl bg-slate-900 border border-slate-700 py-3"><p class="text-[10px] font-bold uppercase text-slate-500">Total pago</p><p class="text-base font-bold text-emerald-400 mt-0.5">R$ ${fmtMoney(p.totalPaid)}</p></div>
+                        <div class="rounded-xl bg-slate-900 border border-slate-700 py-3"><p class="text-[10px] font-bold uppercase text-slate-500">Falta</p><p class="text-base font-bold ${p.missing > 0 ? 'text-rose-400' : 'text-slate-400'} mt-0.5">R$ ${fmtMoney(p.missing)}</p></div>
+                        <div class="rounded-xl bg-slate-900 border border-slate-700 py-3"><p class="text-[10px] font-bold uppercase text-slate-500">Meta total</p><p class="text-base font-bold text-white mt-0.5">R$ ${fmtMoney(p.totalGoal)}</p></div>
+                    </div>
+                    ${dueLine}
+                    ${chips.length ? `<div class="flex flex-wrap gap-2">${chips.join('')}</div>` : ''}
+                    <div>
+                        <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Mês a mês</p>
+                        <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${monthsHTML}</div>
+                    </div>
+                    ${editBtn}
+                </div>`;
+
+            const modal = document.getElementById('detailModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDetails() {
+            const modal = document.getElementById('detailModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
         }
 
         function renderTable(data) {
@@ -1479,8 +1777,8 @@
             data.forEach((p, index) => {
                 const realIndex = participantsData.findIndex(pp => pp.id === p.id);
                 // Admin Click
-                const clickAttr = isAdmin ? `onclick="openEditModal(${realIndex})"` : '';
-                const cursorClass = isAdmin ? 'cursor-pointer hover:text-indigo-300' : '';
+                const clickAttr = isAdmin ? `onclick="openEditModal(${realIndex})"` : `onclick="openDetails('${p.id}')"`;
+                const cursorClass = 'cursor-pointer hover:text-indigo-300';
                 
                 // Edit button logic
                 const editTdClass = isAdmin ? 'edit-col' : 'edit-col hidden';
@@ -1526,7 +1824,7 @@
                 // Eliminado: foto em preto e branco, nome riscado e selo
                 if (p.eliminated) avatarHTML = avatarHTML.replace('<div class="w-8', '<div style="filter:grayscale(1)" class="w-8');
                 const nameHTML = p.eliminated
-                    ? `<span class="line-through decoration-sky-400/60 text-slate-400">${p.name}</span><span class="ml-1 text-[9px] font-bold uppercase tracking-wider text-sky-200 bg-sky-900/40 border border-sky-400/30 rounded px-1.5 py-0.5 no-underline">&#x1F6F7; Saiu do trenó</span>`
+                    ? `<span class="line-through decoration-sky-400/60 text-slate-400">${p.name}</span><span class="ml-1 text-[9px] font-bold uppercase tracking-wider text-sky-200 bg-sky-900/40 border border-sky-400/30 rounded px-1.5 py-0.5 no-underline">&#x1F6F7; Eliminado</span>`
                     : `<span>${p.name}</span>`;
 
                 row.innerHTML = `
@@ -1613,7 +1911,7 @@
                 const row = document.createElement('tr');
                 row.className = "hover:bg-slate-800 transition border-b border-slate-700 last:border-0";
                 row.innerHTML = `
-                    <td class="p-2 text-white font-medium">${p.eliminated ? `<span class="line-through text-slate-400">${p.name}</span> <span class="text-[10px]" title="Saiu do trenó">&#x1F6F7;</span>` : p.name}</td>
+                    <td class="p-2 text-white font-medium">${p.eliminated ? `<span class="line-through text-slate-400">${p.name}</span> <span class="text-[10px]" title="Eliminado">&#x1F6F7;</span>` : p.name}</td>
                     <td class="p-2 text-right font-mono text-emerald-400 text-xs">R$ ${p.totalPaid}</td>
                     <td class="p-2 text-center"><button onclick="removeParticipant(${index})" class="text-rose-400 hover:text-white hover:bg-rose-600 p-1 rounded transition"><i class="ph ph-trash"></i></button></td>
                 `;
@@ -1659,6 +1957,7 @@
 
         // Logic for checking fines
         function checkAndApplyFinesAutomatic() {
+            if (!isAdmin) return; // visitante só vê o que o admin já salvou
             const deadlineStr = fineConfig.deadline;
             if (!deadlineStr) return;
 
@@ -2168,10 +2467,10 @@
         }
 
         // Search
-        document.getElementById('searchInput').addEventListener('keyup', (e) => {
-            const term = e.target.value.toLowerCase();
-            const filtered = participantsData.filter(p => p.name.toLowerCase().includes(term));
-            renderTable(filtered);
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase().trim();
+            const filtered = participantsData.filter(p => (p.name || '').toLowerCase().includes(term));
+            renderParticipants(filtered);
         });
 
     </script>
