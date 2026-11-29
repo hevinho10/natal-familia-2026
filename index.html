@@ -1167,7 +1167,7 @@
             try { localStorage.setItem('natal2026_install_seen', String(Date.now())); } catch (e) {}
         }
         function maybeShowInstallSheet() {
-            if (isStandaloneApp() || isAdmin) return;
+            if (isStandaloneApp()) return;
             try {
                 const last = Number(localStorage.getItem('natal2026_install_seen') || 0);
                 if (last && Date.now() - last < 3 * 24 * 3600 * 1000) return;
