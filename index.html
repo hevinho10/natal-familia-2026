@@ -1498,7 +1498,7 @@
                 peopleOk = activePeople.length;
                 peoplePending = 0;
             } else {
-                peopleOk = activePeople.filter(p => (p.months[_currentMonth] || 0) >= personMonthGoal(p, _currentMonth)).length;
+                peopleOk = activePeople.filter(p => isMonthOk(p, _currentMonth)).length;
                 peoplePending = activePeople.length - peopleOk;
             }
 
@@ -1687,11 +1687,21 @@
             return p.birthdayMonth == m ? 0 : (monthlyGoals[m] || 0);
         }
 
+        // Em dia no mês m? Pagou a parcela do mês. Se o mês não tem cobrança (aniversário),
+        // só está em dia quem não deixou nada atrasado nos meses anteriores.
+        function isMonthOk(p, m) {
+            const g = personMonthGoal(p, m);
+            if (g > 0) return (p.months[m] || 0) >= g;
+            let goal = 0, paid = 0;
+            for (let i = 0; i < m; i++) { goal += personMonthGoal(p, i); paid += (p.months[i] || 0); }
+            return paid >= goal;
+        }
+
         function personStatus(p) {
             if (p.eliminated) return { label: 'Eliminado', icon: '🛷', cls: 'text-sky-200 bg-sky-900/40 border-sky-400/30' };
             if (p.missing <= 0) return { label: 'Quitado', icon: '✅', cls: 'text-emerald-200 bg-emerald-900/40 border-emerald-400/30' };
             const m = new Date().getMonth();
-            const ok = (p.months[m] || 0) >= personMonthGoal(p, m);
+            const ok = isMonthOk(p, m);
             return ok
                 ? { label: 'Adimplente', icon: '👍', cls: 'text-emerald-200 bg-emerald-900/30 border-emerald-500/30' }
                 : { label: 'Inadimplente', icon: '⚠️', cls: 'text-rose-200 bg-rose-900/30 border-rose-500/30' };
